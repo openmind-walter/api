@@ -1,0 +1,137 @@
+
+pub async fn extract_path_params(
+    Extension(jwtauth): Extension<JWTAuthMiddleware>,
+    app_state: Extension<Arc<AppState>>,
+    Extension(matched_path): Extension<MatchedPath>,
+    method: Method,
+    uri: Uri,
+    Path(params): Path<HashMap<String, String>>,
+    Query(query_params): Query<HashMap<String, String>>,
+    payload: Option<Json<Value>>,
+) -> String {
+    let route_key = matched_path.as_str();
+    // Add ':' prefix to the path keys in the HashMap
+    let path_params: HashMap<_, _> = params
+        .into_iter()
+        .map(|(k, v)| (format!(":{}", k), v))
+        .collect();
+    // let path = uri.path().to_string();
+
+    let body_json = process_payload(payload);
+
+    // tracing::info!("**** {} {:?} {:?} {}", route_key, &query_params, &path_params, body_json);
+
+    let mut all_params = convert_json_to_hashmap(&body_json);
+    all_params.extend(query_params);
+    all_params.extend(path_params);
+
+    tracing::info!("[authenticated] all params: {:?}", &all_params);
+
+    let lookup_key = format!("{}.{}", method.to_string().to_lowercase(), &route_key);
+
+    let role_access = format!(
+        "Roles.{}..{}",
+        method.to_string().to_lowercase(),
+        &route_key
+    );
+    if app_state.env.global_map.contains_key(&role_access) {
+        let roles = app_state.env.global_map.get(&role_access);
+        let allowed_roles: Vec<&str> = roles
+            .map(|s| s.trim())
+            .unwrap_or_default()
+            .split(',')
+            .map(|s| s.trim())
+            .collect();
+
+        //WISELY        let json_object: Value = serde_json::from_str(&jwtauth.user_fields).expect("{}");
+        let o_session_fields: Value = jwtauth.user_fields;
+        // let o_session_fields = json!({
+        //     "ID": o_session_fields.ID,
+        //     "NAME": o_session_fields.NAME,
+        //     "EMAIL": o_session_fields.EMAIL,
+        //     "ROLES": o_session_fields.ROLES[0],
+        //     "PERMISSIONS": o_session_fields.PERMISSIONS,
+        // });
+        let hm = insert_json_into_map(&o_session_fields);
+        let user_role = format!(
+            "{}",
+            hm.get("roles")
+                .map_or_else(|| "-".to_string(), |v| v.clone())
+        );
+        tracing::info!("[authenticated] all_params {:?}", &all_params);
+        let role_exists = allowed_roles.contains(&user_role.as_str());
+        if role_exists {
+            // tracing::info!("cfgd roles: {:?} current {:?}", allowed_roles, &user_fields) ;
+            all_params.extend(hm);
+        } else {
+            let wrapped_json = json!({
+                "status": "fail",
+                "result": "access denied",
+            });
+            tracing::error!(
+                "[authenticated] Required Roles: {:?} current role {:?}",
+                allowed_roles,
+                &hm["TYPE"]
+            );
+            return serde_json::to_string(&wrapped_json).unwrap();
+        }
+    }
+
+    let sql_stmt = app_state.env.global_map.get(&lookup_key);
+    let content = sql_stmt.unwrap(); //.trim_matches('"').to_string();
+    tracing::info!("sql [{:?}]", content);
+    let stmt = match replace_placeholdersv2(&content, &all_params, '@') {
+        Ok(content) => content,
+        Err(_error) => {
+            let wrapped_json = json!({
+                "status": "error",
+                "error": format!("SQL Error> {:?} {:?}", content, &all_params)
+            });
+            tracing::error!("{:?}", wrapped_json);
+            serde_json::to_string(&wrapped_json).unwrap()
+        }
+    };
+
+    let mut q_response = WrappedResponse {
+        status: "ok".to_string(),
+        result: vec![],
+    };
+    let _s = match query_and_serializev2(&app_state.pool, &stmt).await {
+        Ok(result) => {
+            q_response.result = result;
+        }
+        Err(err) => {
+            q_response.status = "error".to_string();
+            q_response.result = vec![serde_json::Value::String(err.to_string())];
+            tracing::error!("{:?}", q_response);
+        }
+    };
+    if q_response.status == "ok" {
+        let child_lookup_key = format!("{}.{}_", method.to_string().to_lowercase(), &route_key);
+        if let Some(sql_stmt_child) = app_state.env.global_map.get(&child_lookup_key) {
+            tracing::warn!(
+                "1Experimental Implemented in RUST Executing Child SQL {:?}",
+                sql_stmt_child
+            );
+            match process_child_sql(
+                sql_stmt_child,
+                &mut q_response.result,
+                &all_params,
+                &app_state,
+            )
+            .await
+            {
+                Ok(res) => {
+                    let wrapped_json_with_child = json!({"status": "ok","result": res });
+                    serde_json::to_string(&wrapped_json_with_child).unwrap()
+                }
+                Err(_) => {
+                    format!("{:?}", q_response)
+                }
+            };
+        }
+    }
+    let json_string = to_string(&q_response).expect("Failed to serialize to JSON");
+    tracing::info!("*> {}", json_string);
+    format!("{}", json_string)
+}

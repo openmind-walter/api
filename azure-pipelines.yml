@@ -1,0 +1,48 @@
+
+
+trigger:
+  branches:
+    include:
+      - master
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+resources:
+  repositories:
+  - repository: walter_db  # The name used to reference this repository in the checkout step
+    type: github
+    endpoint: multimatrixlimited
+    name: multimatrixlimited/walter_db
+  - repository: walter_util
+    type: github
+    endpoint: multimatrixlimited
+    name: multimatrixlimited/walter_util
+  - repository: walter_api
+    type: github
+    endpoint: multimatrixlimited
+    name: multimatrixlimited/walter_api
+
+steps:
+  - checkout: walter_api
+  - checkout: walter_db
+  - checkout: walter_util
+  - bash: |
+      repository_name=$(echo $(Build.Repository.Name) | cut -d'/' -f2)
+      echo "##vso[task.setvariable variable=REPOSITORY_NAME]$repository_name"
+    displayName: 'Extract Repository Name'
+  - task: Bash@3
+    inputs:
+      targetType: 'inline'
+      script: |
+        cd walter_api
+        ./build.sh
+  - task: ECRPushImage@1
+    inputs:
+      awsCredentials: 'scratch-aws'
+      regionName: 'eu-west-1'
+      imageSource: 'imagename'
+      sourceImageName: '$(REPOSITORY_NAME)'
+      sourceImageTag: 'latest'
+      repositoryName: '$(REPOSITORY_NAME)'
+      pushTag: 'latest'
