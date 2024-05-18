@@ -28,8 +28,8 @@ COPY walter_db/src walter_db/src
 COPY walter_db/Cargo* walter_db/.
 COPY walter_util/src walter_util/src
 COPY walter_util/Cargo* walter_util/.
-COPY walter_api/src api/src/
-COPY walter_api/Cargo* api/.
+COPY api/src api/src/
+COPY api/Cargo* api/.
 
 WORKDIR /app/walter_util
 RUN cargo build --target x86_64-unknown-linux-musl --release
@@ -37,7 +37,7 @@ RUN cargo build --target x86_64-unknown-linux-musl --release
 WORKDIR /app/walter_db
 RUN cargo build --target x86_64-unknown-linux-musl --release
 
-WORKDIR /app/walter_api
+WORKDIR /app/api
 RUN cargo build --target x86_64-unknown-linux-musl --release
 
 ####################################################################################################
@@ -64,8 +64,8 @@ WORKDIR /app
 # RUN chmod 755 /app
 
 # Copy our build
-COPY --from=builder /app/walter_api/target/x86_64-unknown-linux-musl/release/out ./
-COPY --from=builder /app/walter_api/*.properties ./
+COPY --from=builder /app/api/target/x86_64-unknown-linux-musl/release/out ./
+COPY --from=builder /app/api/*.properties ./
 
 # Use an unprivileged user.
 USER app:app
