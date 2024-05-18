@@ -1,12 +1,7 @@
 mod config;
-mod handler_auth;
 mod handler_db;
-mod jwt_auth;
-mod model;
-mod response;
-mod route;
+mod route_auth;
 mod route_db;
-mod token;
 
 use http::HeaderValue;
 use tower_http::cors::{AllowHeaders, AllowMethods, AllowOrigin, Any, CorsLayer};
@@ -24,15 +19,13 @@ use axum::http::{
 };
 use axum::Router;
 use dotenv::dotenv;
-use redis::Client;
-use route::create_router;
+use route_auth::create_router;
 use route_db::create_router_db;
 // use tower_http::cors::{Any, CorsLayer};
 
 pub struct AppState {
     pool: Pool,
     env: Config,
-    redis_client: redis::Client,
 }
 
 use std::net::SocketAddr;
@@ -74,25 +67,6 @@ async fn main() {
     };
     drop(client); // Release Connection
 
-    let redis_client = match Client::open(config.redis_url.to_owned()) {
-        Ok(client) => {
-            println!("✅Connection to the redis is successful!");
-            client
-        }
-        Err(e) => {
-            println!(
-                "🔥 Error connecting to Redis refresh_token not suppported: {}",
-                e
-            );
-            std::process::exit(1);
-        }
-    };
-
-    // let cors = CorsLayer::new()
-    //     .allow_origin(Any)
-    //     .allow_methods([Method::GET, Method::POST, Method::PATCH, Method::DELETE])
-    //     .allow_headers([AUTHORIZATION, ACCEPT, CONTENT_TYPE]);
-
     let cors = CorsLayer::new()
         .allow_origin(AllowOrigin::list([
             "http://localhost:4200".parse::<HeaderValue>().unwrap(),
@@ -105,7 +79,6 @@ async fn main() {
     let app_state = Arc::new(AppState {
         pool: pool,
         env: config.clone(),
-        redis_client: redis_client,
     });
 
     let auth_routes = create_router(app_state.clone());
