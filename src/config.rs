@@ -24,7 +24,7 @@ impl Config {
         let server_port = get_env_var("SERVER_PORT");
         let database_url = get_env_var("POSTGRES_URL");
 
-        let auth_service_url = get_env_var("AUTH_SERVICE_URL");
+        let auth_service_url = get_env_var("AUTH_REDIS_SERVICE_URL");
         let global_map: GlobalMap = load_properties(&get_env_var("PGSQL_DEF_PROPERTIES"));
 
         Config {
