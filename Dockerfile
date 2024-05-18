@@ -28,8 +28,8 @@ COPY walter_db/src walter_db/src
 COPY walter_db/Cargo* walter_db/.
 COPY walter_util/src walter_util/src
 COPY walter_util/Cargo* walter_util/.
-COPY walter_api/src walter_api/src/
-COPY walter_api/Cargo* walter_api/.
+COPY walter_api/src api/src/
+COPY walter_api/Cargo* api/.
 
 WORKDIR /app/walter_util
 RUN cargo build --target x86_64-unknown-linux-musl --release
