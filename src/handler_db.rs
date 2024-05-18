@@ -1,30 +1,29 @@
 extern crate walter_db;
 extern crate walter_util;
-use crate::jwt_auth::JWTAuthMiddleware;
-use crate::token::{self, TokenDetails};
-use axum::response::IntoResponse;
-use futures_util::TryFutureExt;
-use http::response::Builder;
+use crate::route_auth::JWTAuthMiddleware;
+// use axum::response::IntoResponse;
+// use futures_util::TryFutureExt;
+// use http::response::Builder;
 use serde::{Deserialize, Serialize};
 use serde_json::to_string;
-use serde_json::{json, Map, Value};
+use serde_json::{json, Value};
 use std::collections::HashMap;
 use walter_db::query_and_serializev2;
 use walter_util::{convert_json_to_hashmap, process_payload, replace_placeholdersv2};
 // use qr_code::bits::render::svg;
 // use qr_code::QrCode;
-use qrcode::QrCode;
+// use qrcode::QrCode;
 // use qrcode::render::svg::Color;
 // use futures_util::future::try_future::TryFutureExt;
 use crate::AppState;
-use axum::response::Response;
+// use axum::response::Response;
 use axum::{
     extract::{Json, MatchedPath, Path, Query},
-    http::{header, HeaderMap, HeaderValue, Method, StatusCode, Uri},
+    http::{HeaderMap, Method, StatusCode, Uri},
     Extension,
 };
-use axum_extra::extract::cookie::Cookie;
-use axum_extra::extract::cookie::SameSite;
+// use axum_extra::extract::cookie::Cookie;
+// use axum_extra::extract::cookie::SameSite;
 use std::sync::Arc;
 
 pub async fn not_found(
@@ -71,21 +70,44 @@ pub async fn not_found(
 //     serde_json::to_string(&wrapped_json).unwrap()
 // }
 
-fn insert_json_into_map(json_object: &Value) -> HashMap<String, String> {
-    if let Value::Object(obj) = json_object {
-        obj.iter()
-            .filter_map(|(key, value)| {
-                if let Value::String(s) = value {
-                    Some((key.clone(), s.clone()))
-                } else {
-                    None
-                }
-            })
-            .collect()
-    } else {
-        HashMap::new()
-    }
-}
+// fn insert_json_into_map(json_value: &Value) -> HashMap<String, String> {
+//     match json_value.as_object() {
+//         Some(map) => map
+//             .iter()
+//             .filter_map(|(k, v)| v.as_str().map(|s| (k.clone(), s.to_string())))
+//             .collect(),
+//         None => HashMap::new(),
+//     }
+// }
+
+// fn insert_json_into_map(json_object: &Value) -> HashMap<String, String> {
+//     let data: HashMap<String, String> = match json_object.as_object() {
+//         Some(map) => map
+//             .iter()
+//             .filter_map(|(k, v)| v.as_str().map(|s| (k.clone(), s.to_string())))
+//             .collect(),
+//         None => HashMap::new(),
+//     };
+//     return data;
+// }
+
+// fn insert_json_into_map(json_object: &Value) -> HashMap<String, String> {
+//     if let Value::Object(obj) = json_object {
+//         obj.iter()
+//             .filter_map(|(key, value)| {
+//                 if let Value::String(s) = value {
+//                     println!("{} {}", key.clone(), s.clone());
+//                     Some((key.clone(), s.clone()))
+//                 } else {
+//                     None
+//                 }
+//             })
+//             .collect()
+//     } else {
+//         println!("No Object");
+//         HashMap::new()
+//     }
+// }
 
 pub async fn extract_path_params(
     app_state: Extension<Arc<AppState>>,
@@ -98,7 +120,7 @@ pub async fn extract_path_params(
     payload: Option<Json<Value>>,
 ) -> String {
     let route_key = matched_path.as_str();
-    tracing::info!("Authenticated Route {:?}", jwtauth.redis_data);
+    tracing::info!("Authenticated Route {}", jwtauth.redis_data);
     // Add ':' prefix to the path keys in the HashMap
     let path_params: HashMap<_, _> = params
         .into_iter()
@@ -131,16 +153,23 @@ pub async fn extract_path_params(
             .split(',')
             .map(|s| s.trim())
             .collect();
-        tracing::info!("[auth] configured roles {:?}", &allowed_roles);
+        tracing::info!("[auth] allowed roles {:?}", &allowed_roles);
 
-        //WISELY        let json_object: Value = serde_json::from_str(&jwtauth.user_fields).expect("{}");
-        // let o_session_data: Value = jwtauth.redis_data;
-        let hm = insert_json_into_map(&jwtauth.redis_data);
+        let json_str = &jwtauth.redis_data;
+        let json_value: Value = serde_json::from_str(json_str).unwrap();
+
+        let hm = json_value
+            .as_object()
+            .unwrap()
+            .iter()
+            .filter_map(|(k, v)| v.as_str().map(|s| (k.clone(), s.to_string())))
+            .collect::<HashMap<String, String>>();
+
         tracing::info!("[auth] session data {:?}", &hm);
         let user_role = format!(
             "{}",
             hm.get("ROLES")
-                .map_or_else(|| "-".to_string(), |v| v.clone())
+                .map_or_else(|| "-".to_string(), |v| v.to_string())
         );
         tracing::info!("[auth] all_params {:?}", &user_role);
         let role_exists = allowed_roles.contains(&user_role.as_str());
@@ -155,7 +184,7 @@ pub async fn extract_path_params(
             tracing::error!(
                 "[authenticated] Required Roles: {:?} current role {:?}",
                 allowed_roles,
-                &hm["TYPE"]
+                &hm["ROLES"]
             );
             return serde_json::to_string(&wrapped_json).unwrap();
         }
@@ -163,7 +192,7 @@ pub async fn extract_path_params(
 
     let sql_stmt = app_state.env.global_map.get(&lookup_key);
     let content = sql_stmt.unwrap(); //.trim_matches('"').to_string();
-    // tracing::info!("^^^^ sql [{:?}]", content);
+                                     // tracing::info!("^^^^ sql [{:?}]", content);
     let stmt = match replace_placeholdersv2(&content, &all_params, '@') {
         Ok(content) => content,
         Err(_error) => {
@@ -357,50 +386,49 @@ async fn process_child_sql(
     Ok(result.clone())
 }
 
-pub async fn generate_qr_code(
-    headers: HeaderMap,
-    Path(params): Path<HashMap<String, String>>,
-) -> String {
-    let host = headers
-        .get("Host")
-        .and_then(|value| value.to_str().ok())
-        .unwrap_or("example.com"); // Default if Host header is not present
+// pub async fn generate_qr_code(
+//     headers: HeaderMap,
+//     Path(params): Path<HashMap<String, String>>,
+// ) -> String {
+//     let host = headers
+//         .get("Host")
+//         .and_then(|value| value.to_str().ok())
+//         .unwrap_or("example.com"); // Default if Host header is not present
 
-    // Add ':' prefix to the path keys in the HashMap
-    let path_params: HashMap<_, _> = params
-        .into_iter()
-        .map(|(k, v)| (format!(":{}", k), v))
-        .collect();
+//     // Add ':' prefix to the path keys in the HashMap
+//     let path_params: HashMap<_, _> = params
+//         .into_iter()
+//         .map(|(k, v)| (format!(":{}", k), v))
+//         .collect();
 
-    let scheme = headers
-        .get("X-Forwarded-Proto")
-        .and_then(|value| value.to_str().ok())
-        .unwrap_or("http"); // Default to http if not present
+//     let scheme = headers
+//         .get("X-Forwarded-Proto")
+//         .and_then(|value| value.to_str().ok())
+//         .unwrap_or("http"); // Default to http if not present
 
-    // tracing::info!("{:?}", scheme) ;
+//     // tracing::info!("{:?}", scheme) ;
 
-    let url = format!(
-        "{}://{}/#/takequeue?{}",
-        scheme,
-        host,
-        &path_params.get(":sid").unwrap()
-    );
+//     let url = format!(
+//         "{}://{}/#/takequeue?{}",
+//         scheme,
+//         host,
+//         &path_params.get(":sid").unwrap()
+//     );
 
-    tracing::info!("{}", url);
-    // Generate the QR code
-    let code = QrCode::new(url).unwrap();
-    code.render::<qrcode::render::svg::Color>()
-        .build()
-        .to_string()
-}
+//     tracing::info!("{}", url);
+//     // Generate the QR code
+//     let code = QrCode::new(url).unwrap();
+//     code.render::<qrcode::render::svg::Color>()
+//         .build()
+//         .to_string()
+// }
 
-
-pub async fn debug_handler(app_state: Extension<Arc<AppState>>) -> String {
-    let json_array: Vec<_> = app_state
-        .env
-        .global_map
-        .iter()
-        .map(|(key, value)| json!({ "key": key, "value": value }))
-        .collect();
-    serde_json::to_string_pretty(&json_array).unwrap()
-}
+// pub async fn debug_handler(app_state: Extension<Arc<AppState>>) -> String {
+//     let json_array: Vec<_> = app_state
+//         .env
+//         .global_map
+//         .iter()
+//         .map(|(key, value)| json!({ "key": key, "value": value }))
+//         .collect();
+//     serde_json::to_string_pretty(&json_array).unwrap()
+// }
