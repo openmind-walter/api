@@ -35,7 +35,7 @@ steps:
     inputs:
       targetType: 'inline'
       script: |
-        cd walter_api
+        cd api
         ./build.sh
   - task: ECRPushImage@1
     inputs:
