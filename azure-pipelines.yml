@@ -24,7 +24,7 @@ resources:
     name: multimatrixlimited/api
 
 steps:
-  - checkout: walter_api
+  - checkout: api
   - checkout: walter_db
   - checkout: walter_util
   - bash: |

@@ -1,4 +1,4 @@
 cp Dockerfile ..
 cd ..
-docker build . -t walter_api:latest
+docker build . -t api:latest
 

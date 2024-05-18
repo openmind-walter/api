@@ -1,4 +1,4 @@
 ./build.sh
-docker tag walter_api:latest wprabhakar/walter_api:latest
-docker push wprabhakar/walter_api:latest
+docker tag api:latest wprabhakar/api:latest
+docker push wprabhakar/api:latest
 
