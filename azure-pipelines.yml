@@ -21,7 +21,7 @@ resources:
   - repository: walter_api
     type: github
     endpoint: multimatrixlimited
-    name: multimatrixlimited/walter_api
+    name: multimatrixlimited/api
 
 steps:
   - checkout: walter_api
