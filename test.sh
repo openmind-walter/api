@@ -1,3 +1,14 @@
+API_HOST=https://scratch-api.aggregator.club/v1/api/auth
+
+echo '{"USERNAME":"sadmin","PASSWORD":"sadmin"}' > /tmp/LOGIN_DATA
+
+curl -XPOST $API_HOST/login -H "Content-Type: application/json" --data @/tmp/LOGIN_DATA -c cookies.txt -H "Origin: https://admin.aggregator.club"
+JWT=$(curl -XPOST $API_HOST/login -H "Content-Type: application/json" --data @/tmp/LOGIN_DATA --referer http://localhost:3100 -c cookies.txt | jq -r .access_token)
+curl -v -H "Authorization: Bearer ${JWT}" $API_HOST/users/me --referer http://localhost:3100
+
+
+
+
 create table users ( id varchar(32), name varchar(30), role varchar(10));
 insert into users values ( '123456', 'wpg', 'C');
 
@@ -12,9 +23,7 @@ API_HOST=http://localhost:8080/api
 # http://localhost:8000/api/auth/refresh
 
 
-echo '{"name": "value", "email": "test", "password":"pass"}' > /tmp/REGISTRATION_DATA
-echo '{"email":"a","password":"a"}' > /tmp/LOGIN_DATA
-echo '{"email":"wpg@37.com","password":"password"}' > /tmp/LOGIN_DATA
+echo '{"USERNAME":"sadmin","PASSWORD":"sadmin"}' > /tmp/LOGIN_DATA
 
 curl -v -XPOST $API_HOST/auth/register -H "Content-Type: application/json" --data @/tmp/REGISTRATION_DATA --referer http://localhost:3000
 JWT=$(curl -XPOST $API_HOST/auth/login -H "Content-Type: application/json" --data @/tmp/LOGIN_DATA --referer http://localhost:3100 -c cookies.txt | jq -r .access_token)

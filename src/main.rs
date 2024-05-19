@@ -76,7 +76,7 @@ async fn main() {
                 .unwrap(),
         ]))
         .allow_credentials(true) // Allow credentials
-        .allow_methods([Method::GET, Method::POST, Method::PATCH, Method::DELETE])
+        .allow_methods([Method::GET, Method::POST])
         .allow_headers([AUTHORIZATION, ACCEPT, CONTENT_TYPE]);
 
     let app_state = Arc::new(AppState {

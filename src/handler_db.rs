@@ -168,7 +168,7 @@ pub async fn extract_path_params(
         tracing::info!("[auth] session data {:?}", &hm);
         let user_role = format!(
             "{}",
-            hm.get("ROLES")
+            hm.get("roles")
                 .map_or_else(|| "-".to_string(), |v| v.to_string())
         );
         tracing::info!("[auth] all_params {:?}", &user_role);
@@ -184,7 +184,7 @@ pub async fn extract_path_params(
             tracing::error!(
                 "[authenticated] Required Roles: {:?} current role {:?}",
                 allowed_roles,
-                &hm["ROLES"]
+                &hm["roles"]
             );
             return serde_json::to_string(&wrapped_json).unwrap();
         }
