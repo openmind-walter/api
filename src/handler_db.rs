@@ -1,30 +1,19 @@
 extern crate walter_db;
 extern crate walter_util;
 use crate::route_auth::JWTAuthMiddleware;
-// use axum::response::IntoResponse;
-// use futures_util::TryFutureExt;
-// use http::response::Builder;
+use crate::AppState;
+use axum::{
+    extract::{Json, MatchedPath, Path, Query},
+    http::{Method, StatusCode, Uri},
+    Extension,
+};
 use serde::{Deserialize, Serialize};
 use serde_json::to_string;
 use serde_json::{json, Value};
 use std::collections::HashMap;
+use std::sync::Arc;
 use walter_db::query_and_serializev2;
 use walter_util::{convert_json_to_hashmap, process_payload, replace_placeholdersv2};
-// use qr_code::bits::render::svg;
-// use qr_code::QrCode;
-// use qrcode::QrCode;
-// use qrcode::render::svg::Color;
-// use futures_util::future::try_future::TryFutureExt;
-use crate::AppState;
-// use axum::response::Response;
-use axum::{
-    extract::{Json, MatchedPath, Path, Query},
-    http::{HeaderMap, Method, StatusCode, Uri},
-    Extension,
-};
-// use axum_extra::extract::cookie::Cookie;
-// use axum_extra::extract::cookie::SameSite;
-use std::sync::Arc;
 
 pub async fn not_found(
     method: Method,
@@ -114,7 +103,7 @@ pub async fn extract_path_params(
     Extension(jwtauth): Extension<JWTAuthMiddleware>,
     Extension(matched_path): Extension<MatchedPath>,
     method: Method,
-    uri: Uri,
+    // uri: Uri,
     Path(params): Path<HashMap<String, String>>,
     Query(query_params): Query<HashMap<String, String>>,
     payload: Option<Json<Value>>,
@@ -168,7 +157,7 @@ pub async fn extract_path_params(
         tracing::info!("[auth] session data {:?}", &hm);
         let user_role = format!(
             "{}",
-            hm.get("roles")
+            hm.get("session_roles")
                 .map_or_else(|| "-".to_string(), |v| v.to_string())
         );
         tracing::info!("[auth] all_params {:?}", &user_role);
@@ -184,7 +173,7 @@ pub async fn extract_path_params(
             tracing::error!(
                 "[authenticated] Required Roles: {:?} current role {:?}",
                 allowed_roles,
-                &hm["roles"]
+                &hm["session_roles"]
             );
             return serde_json::to_string(&wrapped_json).unwrap();
         }
