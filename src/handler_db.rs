@@ -45,59 +45,6 @@ pub async fn not_found(
     )
 }
 
-// pub async fn not_found(method: Method, uri: Uri, payload: Option<Json<Value>>) -> String {
-//     if uri == "/favicon.ico" {
-
-//     }
-//     let wrapped_json = json!({
-//         "status": "error",
-//         "error": format!("No Route configured => {}",uri)
-//     });
-//     let body_json = process_payload(payload);
-//     eprintln!("404 Missing Configuration => {}.{} {}",method.to_string().to_lowercase(), uri, body_json);
-//     // println!("body: {}", );
-//     serde_json::to_string(&wrapped_json).unwrap()
-// }
-
-// fn insert_json_into_map(json_value: &Value) -> HashMap<String, String> {
-//     match json_value.as_object() {
-//         Some(map) => map
-//             .iter()
-//             .filter_map(|(k, v)| v.as_str().map(|s| (k.clone(), s.to_string())))
-//             .collect(),
-//         None => HashMap::new(),
-//     }
-// }
-
-// fn insert_json_into_map(json_object: &Value) -> HashMap<String, String> {
-//     let data: HashMap<String, String> = match json_object.as_object() {
-//         Some(map) => map
-//             .iter()
-//             .filter_map(|(k, v)| v.as_str().map(|s| (k.clone(), s.to_string())))
-//             .collect(),
-//         None => HashMap::new(),
-//     };
-//     return data;
-// }
-
-// fn insert_json_into_map(json_object: &Value) -> HashMap<String, String> {
-//     if let Value::Object(obj) = json_object {
-//         obj.iter()
-//             .filter_map(|(key, value)| {
-//                 if let Value::String(s) = value {
-//                     println!("{} {}", key.clone(), s.clone());
-//                     Some((key.clone(), s.clone()))
-//                 } else {
-//                     None
-//                 }
-//             })
-//             .collect()
-//     } else {
-//         println!("No Object");
-//         HashMap::new()
-//     }
-// }
-
 pub async fn extract_path_params(
     app_state: Extension<Arc<AppState>>,
     Extension(jwtauth): Extension<JWTAuthMiddleware>,
@@ -248,12 +195,12 @@ pub async fn extract_path_params_noauth(
     app_state: Extension<Arc<AppState>>,
     Extension(matched_path): Extension<MatchedPath>,
     method: Method,
-    uri: Uri,
+    // uri: Uri,
     Path(params): Path<HashMap<String, String>>,
     Query(query_params): Query<HashMap<String, String>>,
     payload: Option<Json<Value>>,
 ) -> String {
-    tracing::info!("************* NOAUTH");
+    // tracing::info!("************* NOAUTH");
     let route_key = matched_path.as_str();
     // Add ':' prefix to the path keys in the HashMap
     // tracing::info!("**route_key {}", &route_key) ;
@@ -270,6 +217,20 @@ pub async fn extract_path_params_noauth(
     let mut all_params = convert_json_to_hashmap(&body_json);
     all_params.extend(query_params);
     all_params.extend(path_params);
+
+    //TODO make session data avialable here ( if required )
+    // let json_str = &jwtauth.redis_data;
+    // let json_value: Value = serde_json::from_str(json_str).unwrap();
+    // let hm = json_value
+    //     .as_object()
+    //     .unwrap()
+    //     .iter()
+    //     .filter_map(|(k, v)| v.as_str().map(|s| (k.clone(), s.to_string())))
+    //     .collect::<HashMap<String, String>>();
+
+    // tracing::info!("session data {:?}", &hm);
+    // all_params.extend(hm);
+    //END TODO
 
     // tracing::info!("all params: {:?}", &all_params);
 
