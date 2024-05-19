@@ -71,6 +71,9 @@ async fn main() {
         .allow_origin(AllowOrigin::list([
             "http://localhost:4200".parse::<HeaderValue>().unwrap(),
             "http://localhost".parse::<HeaderValue>().unwrap(),
+            "https://admin.aggregator.club"
+                .parse::<HeaderValue>()
+                .unwrap(),
         ]))
         .allow_credentials(true) // Allow credentials
         .allow_methods([Method::GET, Method::POST, Method::PATCH, Method::DELETE])
