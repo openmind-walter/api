@@ -4,8 +4,8 @@ mod route_auth;
 mod route_db;
 
 use http::HeaderValue;
-use tower_http::cors::{AllowHeaders, AllowMethods, AllowOrigin, Any, CorsLayer};
-use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
+use tower_http::cors::{AllowOrigin, CorsLayer};
+// use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
 use config::Config;
 use deadpool_postgres::{Manager, Pool};
@@ -21,7 +21,6 @@ use axum::Router;
 use dotenv::dotenv;
 use route_auth::create_router;
 use route_db::create_router_db;
-// use tower_http::cors::{Any, CorsLayer};
 
 pub struct AppState {
     pool: Pool,
@@ -67,14 +66,25 @@ async fn main() {
     };
     drop(client); // Release Connection
 
+    // let allowed_origins = config.allowed_origins.iter()
+    // .map(|origin| origin.parse::<HeaderValue>().unwrap())
+    // .collect::<Vec<_>>();
+
+    let allowed_origins = config
+        .allowed_origins
+        .split(',')
+        .map(|origin| origin.trim().parse::<HeaderValue>().unwrap())
+        .collect::<Vec<_>>();
+
     let cors = CorsLayer::new()
-        .allow_origin(AllowOrigin::list([
-            "http://localhost:4200".parse::<HeaderValue>().unwrap(),
-            "http://localhost".parse::<HeaderValue>().unwrap(),
-            "https://admin.aggregator.club"
-                .parse::<HeaderValue>()
-                .unwrap(),
-        ]))
+        // .allow_origin(AllowOrigin::list([
+        //     "http://localhost:4200".parse::<HeaderValue>().unwrap(),
+        //     "http://localhost".parse::<HeaderValue>().unwrap(),
+        //     "https://admin.aggregator.club"
+        //         .parse::<HeaderValue>()
+        //         .unwrap(),
+        // ]))
+        .allow_origin(AllowOrigin::list(allowed_origins))
         .allow_credentials(true) // Allow credentials
         .allow_methods([Method::GET, Method::POST])
         .allow_headers([AUTHORIZATION, ACCEPT, CONTENT_TYPE]);

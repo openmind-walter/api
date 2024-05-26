@@ -15,8 +15,7 @@ pub struct Config {
     pub database_url: String,
     pub auth_service_url: String,
     pub global_map: GlobalMap,
-    // pub git_repo: String,
-    // pub git_resource: String
+    pub allowed_origins: String,
 }
 
 impl Config {
@@ -27,11 +26,14 @@ impl Config {
         let auth_service_url = get_env_var("AUTH_REDIS_SERVICE_URL");
         let global_map: GlobalMap = load_properties(&get_env_var("PGSQL_DEF_PROPERTIES"));
 
+        let allowed_origins: String = get_env_var("ALLOWED_ORIGINS");
+
         Config {
             server_port,
             database_url,
             auth_service_url,
             global_map,
+            allowed_origins,
         }
     }
 }
