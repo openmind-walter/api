@@ -6,7 +6,7 @@ use axum::{
     http::{Request, Response, StatusCode},
     middleware::Next,
     response::IntoResponse,
-    routing::{get, post},
+    routing::post,
     Json, Router,
 };
 
