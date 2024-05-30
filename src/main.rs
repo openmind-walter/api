@@ -9,15 +9,19 @@ use tower_http::cors::{AllowOrigin, CorsLayer};
 
 use config::Config;
 use deadpool_postgres::{Manager, Pool};
+use std::process;
 use std::sync::Arc;
 use tokio_postgres::NoTls;
 
-use axum::http::{
-    header::{ACCEPT, AUTHORIZATION, CONTENT_TYPE},
-    // HeaderValue,
-    Method,
-};
 use axum::Router;
+use axum::{
+    http::{
+        header::{ACCEPT, AUTHORIZATION, CONTENT_TYPE},
+        // HeaderValue,
+        Method,
+    },
+    routing::get,
+};
 use dotenv::dotenv;
 use route_auth::create_router;
 use route_db::create_router_db;
@@ -94,10 +98,14 @@ async fn main() {
         env: config.clone(),
     });
 
+    let debug_routes = Router::new().route("/restart", get(exit_handler));
+
     let auth_routes = create_router(app_state.clone());
+
     let db_routes = create_router_db(app_state.clone());
 
     let app = Router::new()
+        .merge(debug_routes)
         .merge(auth_routes)
         .merge(db_routes)
         .layer(cors);
@@ -116,4 +124,9 @@ async fn main() {
     tracing::debug!("listening on {:?}", listener);
     println!("🚀 Server {}", addr);
     axum::serve(listener, app).await.unwrap()
+}
+
+async fn exit_handler() {
+    println!("Restarting...");
+    process::exit(0);
 }
