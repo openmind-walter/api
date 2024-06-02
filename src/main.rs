@@ -6,8 +6,7 @@ mod route_db;
 use axum::extract::{MatchedPath, Request};
 use axum::middleware::{self, Next};
 use axum::response::IntoResponse;
-use http::{HeaderValue, StatusCode};
-use tower_http::cors::{AllowOrigin, CorsLayer};
+use http::HeaderValue;
 // use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
 use config::Config;
@@ -15,7 +14,7 @@ use deadpool_postgres::{Manager, Pool};
 use std::future::ready;
 use std::process;
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 use tokio_postgres::NoTls;
 
 use axum::Router;
@@ -30,52 +29,9 @@ use axum::{
 use dotenv::dotenv;
 use route_auth::create_router;
 use route_db::create_router_db;
-
-// use lazy_static::lazy_static;
-// use prometheus::HistogramOpts;
-// use prometheus::HistogramVec;
-// use prometheus::IntCounter;
-// use prometheus::IntCounterVec;
-// use prometheus::IntGauge;
-// use prometheus::Opts;
-// use prometheus::Registry;
+use tower_http::cors::{AllowOrigin, CorsLayer};
 
 // // https://blog.logrocket.com/using-prometheus-metrics-in-a-rust-web-service/
-// lazy_static! {
-//     pub static ref REGISTRY: Registry = Registry::new();
-//     pub static ref INCOMING_REQUESTS: IntCounter =
-//         IntCounter::new("incoming_requests", "Incoming Requests").expect("metric can be created");
-//     pub static ref CONNECTED_CLIENTS: IntGauge =
-//         IntGauge::new("connected_clients", "Connected Clients").expect("metric can be created");
-//     pub static ref RESPONSE_CODE_COLLECTOR: IntCounterVec = IntCounterVec::new(
-//         Opts::new("response_code", "Response Codes"),
-//         &["env", "statuscode", "type"]
-//     )
-//     .expect("metric can be created");
-//     pub static ref RESPONSE_TIME_COLLECTOR: HistogramVec = HistogramVec::new(
-//         HistogramOpts::new("response_time", "Response Times"),
-//         &["env"]
-//     )
-//     .expect("metric can be created");
-// }
-
-// fn register_custom_metrics() {
-//     REGISTRY
-//         .register(Box::new(INCOMING_REQUESTS.clone()))
-//         .expect("collector can be registered");
-
-//     REGISTRY
-//         .register(Box::new(CONNECTED_CLIENTS.clone()))
-//         .expect("collector can be registered");
-
-//     REGISTRY
-//         .register(Box::new(RESPONSE_CODE_COLLECTOR.clone()))
-//         .expect("collector can be registered");
-
-//     REGISTRY
-//         .register(Box::new(RESPONSE_TIME_COLLECTOR.clone()))
-//         .expect("collector can be registered");
-// }
 
 use metrics_exporter_prometheus::{Matcher, PrometheusBuilder, PrometheusHandle};
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
@@ -213,58 +169,6 @@ async fn exit_handler() -> () {
     println!("Restarting...");
     process::exit(0);
 }
-
-// async fn metrics_handler() -> (StatusCode, String) {
-//     INCOMING_REQUESTS.inc();
-//     use prometheus::Encoder;
-//     let encoder = prometheus::TextEncoder::new();
-
-//     let mut buffer = Vec::new();
-//     if let Err(e) = encoder.encode(&REGISTRY.gather(), &mut buffer) {
-//         eprintln!("could not encode custom metrics: {}", e);
-//     };
-//     let mut res = match String::from_utf8(buffer.clone()) {
-//         Ok(v) => v,
-//         Err(e) => {
-//             eprintln!("custom metrics could not be from_utf8'd: {}", e);
-//             String::default()
-//         }
-//     };
-//     buffer.clear();
-
-//     let mut buffer = Vec::new();
-//     if let Err(e) = encoder.encode(&prometheus::gather(), &mut buffer) {
-//         eprintln!("could not encode prometheus metrics: {}", e);
-//     };
-//     let res_custom = match String::from_utf8(buffer.clone()) {
-//         Ok(v) => v,
-//         Err(e) => {
-//             eprintln!("prometheus metrics could not be from_utf8'd: {}", e);
-//             String::default()
-//         }
-//     };
-//     buffer.clear();
-
-//     res.push_str(&res_custom);
-//     // Ok(res)
-//     (StatusCode::OK, res_custom)
-// }
-
-// const ENVS: &'static [&'static str] = &["testing", "production"];
-
-// async fn data_collector() {
-//     let mut collect_interval = tokio::time::interval(Duration::from_millis(10));
-//     loop {
-//         collect_interval.tick().await;
-//         let mut rng = thread_rng();
-//         let response_time: f64 = rng.gen_range(0.001, 10.0);
-//         let response_code: usize = rng.gen_range(100, 599);
-//         let env_index: usize = rng.gen_range(0, 2);
-
-//         track_status_code(response_code, ENVS.get(env_index).expect("exists"));
-//         track_request_time(response_time, ENVS.get(env_index).expect("exists"))
-//     }
-// }
 
 fn setup_metrics_recorder() -> PrometheusHandle {
     const EXPONENTIAL_SECONDS: &[f64] = &[

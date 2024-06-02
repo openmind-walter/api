@@ -3,25 +3,56 @@ use std::sync::Arc;
 use axum::{
     body::Body,
     extract::State,
-    http::{Request, Response, StatusCode},
+    http::{Request, StatusCode},
     middleware::Next,
     response::IntoResponse,
-    routing::post,
+    response::Response,
+    routing::{get, post},
     Json, Router,
 };
-
+use serde_json::{json, Value};
 // use axum_extra::extract::cookie::CookieJar;
 use axum::body::to_bytes;
 use serde::{Deserialize, Serialize};
 
 use crate::AppState;
 
-pub fn create_router(app_state: Arc<AppState>) -> Router {
-    // let mut app = Router::new()
-    //     .route("/api/healthchecker", get(health_checker_handler))
-    //     .with_state(app_state.clone());
+// use axum_client_ip::{InsecureClientIp, SecureClientIp};
 
-    let app = Router::new().route(
+use ipgeolocate::{Locator, Service};
+
+use country_parser;
+
+async fn ip_handler(req: Request<Body>) -> String {
+    // let forwarded = ForwardedFor::get_forwarded_for_ip(&req.headers());
+    format!("Headers {:?}", req.headers());
+    let ip = req.headers().get("x-real-ip").unwrap().to_str().unwrap();
+    let service = Service::IpApi;
+    let country_code = match Locator::get(ip, service).await {
+        Ok(ip) => {
+            println!(
+                "{} - {} ({}) {} {} {:?}",
+                ip.ip,
+                ip.city,
+                ip.country,
+                ip.latitude,
+                ip.longitude,
+                country_parser::parse(&ip.country).unwrap()
+            );
+            country_parser::parse(&ip.country).unwrap().iso2
+        }
+        Err(error) => {
+            println!("Error: {}", error);
+            "Unknown"
+        }
+        .to_owned(),
+    };
+    let wrapped_json = json!({"status": "ok", "country": country_code});
+    return serde_json::to_string(&wrapped_json).unwrap();
+}
+
+pub fn create_router(app_state: Arc<AppState>) -> Router {
+    let app = Router::new().route("/ip", get(ip_handler)).route(
         "/v1/api/auth/*remaining",
         post(|req| {
             let prefix = "/v1/api/auth/".to_string();

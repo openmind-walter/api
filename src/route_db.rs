@@ -33,7 +33,7 @@ use crate::{
 // use serde_json::{ self };
 // use std::collections::HashMap;
 // use indexmap::IndexMap;
-use axum_client_ip::{InsecureClientIp, SecureClientIp, SecureClientIpSource};
+// use axum_client_ip::{InsecureClientIp, SecureClientIp, SecureClientIpSource};
 use std::sync::Arc;
 use tower_http::compression::CompressionLayer;
 use tower_http::trace::{self, TraceLayer};
@@ -41,9 +41,9 @@ use tracing::Level;
 
 pub fn create_router_db(app_state: Arc<AppState>) -> Router {
     let mut app = Router::new();
-    app = app
-        .route("/_ip", get(handler_ip))
-        .layer(SecureClientIpSource::ConnectInfo.into_extension());
+    // app = app
+    //     .route("/_ip", get(handler_ip))
+    //     .layer(SecureClientIpSource::ConnectInfo.into_extension());
 
     // app = app.route("/debug", get(debug_handler));
 
@@ -135,9 +135,9 @@ pub fn create_router_db(app_state: Arc<AppState>) -> Router {
 
 // Client IP - Tested
 // http://localhost:3000/_ip
-async fn handler_ip(insecure_ip: InsecureClientIp, secure_ip: SecureClientIp) -> String {
-    format!("{insecure_ip:?} {secure_ip:?}")
-}
+// async fn handler_ip(insecure_ip: InsecureClientIp, secure_ip: SecureClientIp) -> String {
+//     format!("{insecure_ip:?} {secure_ip:?}")
+// }
 
 /*
 
