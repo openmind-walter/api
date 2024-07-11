@@ -52,7 +52,7 @@ async fn ip_handler(req: Request<Body>) -> String {
 }
 
 pub fn create_router(app_state: Arc<AppState>) -> Router {
-    let app = Router::new().route("/ip", get(ip_handler)).route(
+    let app = Router::new().route("/v1/api/ip", get(ip_handler)).route(
         "/v1/api/auth/*remaining",
         post(|req| {
             let prefix = "/v1/api/auth/".to_string();
