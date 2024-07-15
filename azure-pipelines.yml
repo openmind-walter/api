@@ -33,7 +33,7 @@ steps:
   - checkout: walter_db
   - checkout: walter_util
   - script: |
-      cd auth-redis
+      cd api
       SHORT_COMMIT=$(git rev-parse --short HEAD)
       echo "##vso[task.setvariable variable=SHORT_COMMIT]$SHORT_COMMIT"
       repository_name=$(echo $(Build.Repository.Name) | cut -d'/' -f2)
@@ -54,7 +54,7 @@ steps:
         sourceImageTag: 'latest'
         repositoryName: '$(REPOSITORY_NAME)'
         pushTag: $(Build.SourceBranchName)-$(SHORT_COMMIT)-$(Build.BuildId)
-  - ${{ if ne(variables['Build.SourceBranch'], 'refs/heads/main') }}: 
+  - ${{ if eq(variables['Build.SourceBranch'], 'refs/heads/main') }}: 
     - task: ECRPushImage@1
       inputs:
         awsCredentials: 'dev-aws'
