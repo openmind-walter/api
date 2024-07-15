@@ -1,9 +1,17 @@
-
 trigger:
-- main
+  branches:
+    include:
+      - '*'
+pr:
+  branches:
+    exclude:
+      - '*'
 
 pool:
   vmImage: 'ubuntu-latest'
+
+variables:
+  isMain: $[eq(variables['Build.SourceBranchName'], 'main')]
 
 resources:
   repositories:
@@ -25,6 +33,8 @@ steps:
   - checkout: walter_db
   - checkout: walter_util
   - bash: |
+      SHORT_COMMIT=$(git rev-parse --short HEAD)
+      echo "##vso[task.setvariable variable=SHORT_COMMIT]$SHORT_COMMIT"
       repository_name=$(echo $(Build.Repository.Name) | cut -d'/' -f2)
       echo "##vso[task.setvariable variable=REPOSITORY_NAME]$repository_name"
     displayName: 'Extract Repository Name'
@@ -34,12 +44,23 @@ steps:
       script: |
         cd api
         ./build.sh
-  - task: ECRPushImage@1
-    inputs:
-      awsCredentials: 'scratch-aws'
-      regionName: 'eu-west-1'
-      imageSource: 'imagename'
-      sourceImageName: '$(REPOSITORY_NAME)'
-      sourceImageTag: 'latest'
-      repositoryName: '$(REPOSITORY_NAME)'
-      pushTag: 'latest'
+  - ${{ if ne(variables['isMain'], 'true') }}:
+    - task: ECRPushImage@1
+      inputs:
+        awsCredentials: 'scratch-aws'
+        regionName: 'eu-west-1'
+        imageSource: 'imagename'
+        sourceImageName: '$(REPOSITORY_NAME)'
+        sourceImageTag: 'latest'
+        repositoryName: '$(REPOSITORY_NAME)'
+        pushTag: $(Build.SourceBranchName)-$(SHORT_COMMIT)-$(Build.BuildId)
+  - ${{ if eq(variables['isMain'], 'true') }}:
+    - task: ECRPushImage@1
+      inputs:
+        awsCredentials: 'dev-aws'
+        regionName: 'eu-west-1'
+        imageSource: 'imagename'
+        sourceImageName: '$(REPOSITORY_NAME)'
+        sourceImageTag: 'latest'
+        repositoryName: '$(REPOSITORY_NAME)'
+        pushTag: $(Build.SourceBranchName)-$(SHORT_COMMIT)-$(Build.BuildId)
