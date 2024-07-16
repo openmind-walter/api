@@ -3,6 +3,7 @@ mod handler_db;
 mod route_auth;
 mod route_db;
 
+use axum::body::Body;
 use axum::extract::{MatchedPath, Request};
 use axum::middleware::{self, Next};
 use axum::response::IntoResponse;
@@ -23,6 +24,7 @@ use axum::{
         header::{ACCEPT, AUTHORIZATION, CONTENT_TYPE},
         // HeaderValue,
         Method,
+        StatusCode,
     },
     routing::get,
 };
@@ -39,6 +41,7 @@ fn metrics_app() -> Router {
     let recorder_handle = setup_metrics_recorder();
     Router::new().route("/metrics", get(move || ready(recorder_handle.render())))
 }
+
 async fn start_metrics_server() {
     let app = metrics_app();
 
@@ -126,6 +129,7 @@ async fn start_main_server() {
     let db_routes = create_router_db(app_state.clone());
 
     let app = Router::new()
+        .route("/h", get(print_headers))
         .route("/restart", get(exit_handler))
         // .route("/metrics", get(metrics_handler))
         .merge(auth_routes)
@@ -168,6 +172,17 @@ async fn main() {
 async fn exit_handler() -> () {
     println!("Restarting...");
     process::exit(0);
+}
+
+async fn print_headers(req: Request<Body>) -> impl IntoResponse {
+    let headers = req.headers();
+
+    println!("Received headers:");
+    for (key, value) in headers.iter() {
+        println!("{}: {:?}", key, value);
+    }
+
+    (StatusCode::OK, "Check console for headers")
 }
 
 fn setup_metrics_recorder() -> PrometheusHandle {
