@@ -82,7 +82,7 @@ pub async fn auth(
     next: Next,
 ) -> Result<impl IntoResponse, (StatusCode, Json<ErrorResponse>)> {
     let dest_url = format!("{}{}", app_state.env.auth_service_url, "/validate");
-    println!("Destination URL {}", dest_url);
+    // println!("Destination URL {}", dest_url);
 
     let client = Client::builder()
         // .cookie_store(true) // Enable cookie store
@@ -123,7 +123,7 @@ pub async fn proxy_handler(
     (prefix, req): (String, Request<axum::body::Body>),
 ) -> Result<Response<axum::body::Body>, StatusCode> {
     let uri = req.uri().clone();
-    println!("{}", uri);
+    // println!("{}", uri);
     let root_path_len = prefix.len();
     let ep = &uri.path()[root_path_len - 1..];
 
@@ -141,15 +141,14 @@ pub async fn proxy_handler(
 
     // Build the request to forward
     let dest_url = format!("{}{}", app_state.env.auth_service_url, &ep);
-    println!("Destination URL {}", dest_url);
+    // println!("Destination URL {}", dest_url);
     let proxy_req = client
         .request(method, dest_url)
-        // .post(&dest_url)
         .headers(headers)
         .body(body_bytes)
         .send()
         .await
-        .map_err(|_| StatusCode::BAD_GATEWAY)?;
+        .map_err(|_| StatusCode::BAD_REQUEST)?;
 
     // Extract the response parts
     let status = proxy_req.status();
