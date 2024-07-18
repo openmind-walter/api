@@ -54,6 +54,15 @@ steps:
         sourceImageTag: 'latest'
         repositoryName: '$(REPOSITORY_NAME)'
         pushTag: $(Build.SourceBranchName)-$(SHORT_COMMIT)-$(Build.BuildId)
+    - task: ECRPushImage@1
+      inputs:
+        awsCredentials: 'scratch-aws'
+        regionName: 'eu-west-1'
+        imageSource: 'imagename'
+        sourceImageName: '$(REPOSITORY_NAME)'
+        sourceImageTag: 'latest'
+        repositoryName: '$(REPOSITORY_NAME)'
+        pushTag: latest
   - ${{ if eq(variables['Build.SourceBranch'], 'refs/heads/main') }}: 
     - task: ECRPushImage@1
       inputs:
@@ -64,3 +73,12 @@ steps:
         sourceImageTag: 'latest'
         repositoryName: '$(REPOSITORY_NAME)'
         pushTag: $(Build.SourceBranchName)-$(SHORT_COMMIT)-$(Build.BuildId)
+    - task: ECRPushImage@1
+      inputs:
+        awsCredentials: 'dev-aws'
+        regionName: 'eu-west-1'
+        imageSource: 'imagename'
+        sourceImageName: '$(REPOSITORY_NAME)'
+        sourceImageTag: 'latest'
+        repositoryName: '$(REPOSITORY_NAME)'
+        pushTag: latest
