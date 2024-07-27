@@ -1,35 +1,31 @@
 trigger:
   branches:
     include:
-      - '*'
+      - "*"
 pr:
   branches:
     exclude:
-      - '*'
+      - "*"
 
 pool:
-  vmImage: 'ubuntu-latest'
+  vmImage: "ubuntu-latest"
 
 variables:
   isMain: $[eq(variables['Build.SourceBranchName'], 'main')]
 
 resources:
   repositories:
-  - repository: walter_db  # The name used to reference this repository in the checkout step
-    type: github
-    endpoint: multimatrixlimited
-    name: multimatrixlimited/walter_db
-  - repository: walter_util
-    type: github
-    endpoint: multimatrixlimited
-    name: multimatrixlimited/walter_util
-  - repository: api
-    type: github
-    endpoint: multimatrixlimited
-    name: multimatrixlimited/api
+    - repository: walter_db # The name used to reference this repository in the checkout step
+      type: github
+      endpoint: multimatrixlimited
+      name: multimatrixlimited/walter_db
+    - repository: walter_util
+      type: github
+      endpoint: multimatrixlimited
+      name: multimatrixlimited/walter_util
 
 steps:
-  - checkout: api
+  - checkout: self
   - checkout: walter_db
   - checkout: walter_util
   - script: |
@@ -38,47 +34,48 @@ steps:
       echo "##vso[task.setvariable variable=SHORT_COMMIT]$SHORT_COMMIT"
       repository_name=$(echo $(Build.Repository.Name) | cut -d'/' -f2)
       echo "##vso[task.setvariable variable=REPOSITORY_NAME]$repository_name"
+      cd ..
   - task: Bash@3
     inputs:
-      targetType: 'inline'
+      targetType: "inline"
       script: |
         cd api
         ./build.sh
-  - ${{ if ne(variables['Build.SourceBranch'], 'refs/heads/main') }}: 
-    - task: ECRPushImage@1
-      inputs:
-        awsCredentials: 'scratch-aws'
-        regionName: 'eu-west-1'
-        imageSource: 'imagename'
-        sourceImageName: '$(REPOSITORY_NAME)'
-        sourceImageTag: 'latest'
-        repositoryName: '$(REPOSITORY_NAME)'
-        pushTag: $(Build.SourceBranchName)-$(SHORT_COMMIT)-$(Build.BuildId)
-    - task: ECRPushImage@1
-      inputs:
-        awsCredentials: 'scratch-aws'
-        regionName: 'eu-west-1'
-        imageSource: 'imagename'
-        sourceImageName: '$(REPOSITORY_NAME)'
-        sourceImageTag: 'latest'
-        repositoryName: '$(REPOSITORY_NAME)'
-        pushTag: latest
-  - ${{ if eq(variables['Build.SourceBranch'], 'refs/heads/main') }}: 
-    - task: ECRPushImage@1
-      inputs:
-        awsCredentials: 'dev-aws'
-        regionName: 'eu-west-1'
-        imageSource: 'imagename'
-        sourceImageName: '$(REPOSITORY_NAME)'
-        sourceImageTag: 'latest'
-        repositoryName: '$(REPOSITORY_NAME)'
-        pushTag: $(Build.SourceBranchName)-$(SHORT_COMMIT)-$(Build.BuildId)
-    - task: ECRPushImage@1
-      inputs:
-        awsCredentials: 'dev-aws'
-        regionName: 'eu-west-1'
-        imageSource: 'imagename'
-        sourceImageName: '$(REPOSITORY_NAME)'
-        sourceImageTag: 'latest'
-        repositoryName: '$(REPOSITORY_NAME)'
-        pushTag: latest
+  - ${{ if ne(variables['Build.SourceBranch'], 'refs/heads/main') }}:
+      - task: ECRPushImage@1
+        inputs:
+          awsCredentials: "scratch-aws"
+          regionName: "eu-west-1"
+          imageSource: "imagename"
+          sourceImageName: "$(REPOSITORY_NAME)"
+          sourceImageTag: "latest"
+          repositoryName: "$(REPOSITORY_NAME)"
+          pushTag: $(Build.SourceBranchName)-$(SHORT_COMMIT)-$(Build.BuildId)
+      - task: ECRPushImage@1
+        inputs:
+          awsCredentials: "scratch-aws"
+          regionName: "eu-west-1"
+          imageSource: "imagename"
+          sourceImageName: "$(REPOSITORY_NAME)"
+          sourceImageTag: "latest"
+          repositoryName: "$(REPOSITORY_NAME)"
+          pushTag: latest
+  - ${{ if eq(variables['Build.SourceBranch'], 'refs/heads/main') }}:
+      - task: ECRPushImage@1
+        inputs:
+          awsCredentials: "dev-aws"
+          regionName: "eu-west-1"
+          imageSource: "imagename"
+          sourceImageName: "$(REPOSITORY_NAME)"
+          sourceImageTag: "latest"
+          repositoryName: "$(REPOSITORY_NAME)"
+          pushTag: $(Build.SourceBranchName)-$(SHORT_COMMIT)-$(Build.BuildId)
+      - task: ECRPushImage@1
+        inputs:
+          awsCredentials: "dev-aws"
+          regionName: "eu-west-1"
+          imageSource: "imagename"
+          sourceImageName: "$(REPOSITORY_NAME)"
+          sourceImageTag: "latest"
+          repositoryName: "$(REPOSITORY_NAME)"
+          pushTag: latest

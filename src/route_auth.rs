@@ -10,7 +10,8 @@ use axum::{
     routing::{get, post},
     Json, Router,
 };
-use serde_json::{json, Value};
+use axum_extra::extract::CookieJar;
+use serde_json::json;
 // use axum_extra::extract::cookie::CookieJar;
 use axum::body::to_bytes;
 use serde::{Deserialize, Serialize};
@@ -85,7 +86,7 @@ pub async fn auth(
     // println!("Destination URL {}", dest_url);
 
     let client = Client::builder()
-        // .cookie_store(true) // Enable cookie store
+        .cookie_store(true) // Enable cookie store
         .build()
         .unwrap();
 
@@ -165,6 +166,7 @@ pub async fn proxy_handler(
         response = response.header(key, value);
     }
 
+    println!("BODY {:?}", body.clone());
     let response = response
         .body(axum::body::Body::from(body))
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
