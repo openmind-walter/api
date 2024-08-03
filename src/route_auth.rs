@@ -76,6 +76,48 @@ pub struct JWTAuthMiddleware {
 
 use reqwest::Client;
 
+pub async fn renew(
+    // cookie_jar: CookieJar,
+    State(app_state): State<Arc<AppState>>,
+    mut req: Request<Body>,
+    next: Next,
+) -> Result<impl IntoResponse, (StatusCode, Json<ErrorResponse>)> {
+    let dest_url = format!("{}{}", app_state.env.auth_service_url, "/renew");
+    // println!("Destination URL {}", dest_url);
+
+    let client = Client::builder()
+        .cookie_store(true) // Enable cookie store
+        .build()
+        .unwrap();
+
+    // Build the request to forward
+    let proxy_req = client
+        .post(dest_url)
+        .headers(req.headers().clone())
+        .send()
+        .await
+        .unwrap();
+
+    // Extract the response parts
+    let status = proxy_req.status();
+    if status != StatusCode::OK {
+        return Err((
+            status,
+            Json(ErrorResponse {
+                status: "error",
+                message: "access_token".to_owned(),
+            }),
+        ));
+    }
+    let body = proxy_req.bytes().await.unwrap();
+    let session_data = String::from_utf8(body.to_vec()).unwrap();
+    println!("renew session_data: {}", session_data);
+    // req.extensions_mut().insert(JWTAuthMiddleware {
+    //     redis_data: session_data,
+    // });
+    Ok(next.run(req).await)
+}
+
 pub async fn auth(
     // cookie_jar: CookieJar,
     State(app_state): State<Arc<AppState>>,

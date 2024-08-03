@@ -7,7 +7,7 @@ use axum::body::Body;
 use axum::extract::{MatchedPath, Request};
 use axum::middleware::{self, Next};
 use axum::response::IntoResponse;
-use http::HeaderValue;
+use http::{HeaderName, HeaderValue};
 // use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
 use config::Config;
@@ -117,7 +117,12 @@ async fn start_main_server() {
         .allow_origin(AllowOrigin::list(allowed_origins))
         .allow_credentials(true) // Allow credentials
         .allow_methods([Method::GET, Method::POST])
-        .allow_headers([AUTHORIZATION, ACCEPT, CONTENT_TYPE]);
+        .allow_headers([
+            AUTHORIZATION,
+            ACCEPT,
+            CONTENT_TYPE,
+            HeaderName::from_static("refresh-token"),
+        ]);
 
     let app_state = Arc::new(AppState {
         pool: pool,
