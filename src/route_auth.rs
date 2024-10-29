@@ -85,13 +85,13 @@ pub async fn renew(
     let dest_url = format!("{}{}", app_state.env.auth_service_url, "/renew");
     // println!("Destination URL {}", dest_url);
 
-    let client = Client::builder()
-        .cookie_store(true) // Enable cookie store
-        .build()
-        .unwrap();
+    // let client = Client::builder()
+    //     .cookie_store(true) // Enable cookie store
+    //     .build()
+    //     .unwrap();
 
     // Build the request to forward
-    let proxy_req = client
+    let proxy_req = app_state.reqwest_client
         .post(dest_url)
         .headers(req.headers().clone())
         .send()

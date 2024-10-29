@@ -18,6 +18,8 @@ use std::sync::Arc;
 use std::time::Instant;
 use tokio_postgres::NoTls;
 
+use reqwest::Client;
+
 use axum::Router;
 use axum::{
     http::{
@@ -54,6 +56,7 @@ async fn start_metrics_server() {
 pub struct AppState {
     pool: Pool,
     env: Config,
+    reqwest_client: Client
 }
 
 use std::net::SocketAddr;
@@ -124,10 +127,17 @@ async fn start_main_server() {
             HeaderName::from_static("refresh-token"),
         ]);
 
+    let reqwest_client = Client::builder()
+        .cookie_store(true)
+        .build()
+        .expect("Failed to build client");
+
     let app_state = Arc::new(AppState {
         pool: pool,
         env: config.clone(),
+        reqwest_client
     });
+
 
     let auth_routes = create_router(app_state.clone());
 
