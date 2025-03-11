@@ -29,11 +29,23 @@ impl Config {
         let database_url_ro: String = std::env::var("POSTGRES_URL_READONLY").unwrap_or_default();
 
         let auth_service_url = get_env_var("AUTH_REDIS_SERVICE_URL");
-        let global_map: GlobalMap = load_properties(&get_env_var("PGSQL_DEF_PROPERTIES"));
+        let conf_map: GlobalMap = load_properties(&get_env_var("PGSQL_DEF_PROPERTIES"));
+
+
+        let global_map: GlobalMap = conf_map.iter()
+        .map(|(key, value)| {
+            let new_key = if key.starts_with('_') {
+                key.trim_start_matches('_').to_string() // Remove "_" prefix
+            } else {
+                key.clone() // Keep unchanged
+            };
+            (new_key, value.clone()) // Store in new map
+        })
+        .collect();
 
         let allowed_origins: String = get_env_var("ALLOWED_ORIGINS");
 
-        let global_set = global_map.iter()
+        let global_set = conf_map.iter()
             .filter(|(key, _)| key.starts_with('_')) // Filter keys starting with "_"
             .map(|(key, _)| key.trim_start_matches('_').to_string().to_lowercase()) // Remove "_" before storing            
             .collect();
