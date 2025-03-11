@@ -7,6 +7,7 @@ use axum::{
     http::{Method, StatusCode, Uri},
     Extension,
 };
+use deadpool_postgres::Pool;
 use serde::{Deserialize, Serialize};
 use serde_json::to_string;
 use serde_json::{json, Value};
@@ -145,7 +146,11 @@ pub async fn extract_path_params(
         status: "ok".to_string(),
         result: vec![],
     };
-    let _s = match query_and_serializev2(&app_state.pool, &stmt).await {
+    let pool: Pool = match app_state.env.global_set.get(&lookup_key) {
+        Some(_) => app_state.pool_ro.clone(),
+        None => app_state.pool.clone()
+    };
+    let _s = match query_and_serializev2(&pool, &stmt).await {
         Ok(result) => {
             q_response.result = result;
         }
@@ -166,7 +171,7 @@ pub async fn extract_path_params(
                 sql_stmt_child,
                 &mut q_response.result,
                 &all_params,
-                &app_state,
+                pool,
             )
             .await
             {
@@ -252,11 +257,16 @@ pub async fn extract_path_params_noauth(
         }
     };
 
+    let pool: Pool = match app_state.env.global_set.get(&lookup_key) {
+        Some(_) => app_state.pool_ro.clone(),
+        None => app_state.pool.clone()
+    };
+    
     let mut q_response = WrappedResponse {
         status: "ok".to_string(),
         result: vec![],
     };
-    let _s = match query_and_serializev2(&app_state.pool, &stmt).await {
+    let _s = match query_and_serializev2(&pool, &stmt).await {
         Ok(result) => {
             q_response.result = result;
         }
@@ -277,7 +287,7 @@ pub async fn extract_path_params_noauth(
                 sql_stmt_child,
                 &mut q_response.result,
                 &all_params,
-                &app_state,
+                pool
             )
             .await
             {
@@ -301,7 +311,8 @@ async fn process_child_sql(
     sql: &str,
     result: &mut Vec<Value>,
     all_params: &HashMap<String, String>,
-    app_state: &Extension<Arc<AppState>>,
+    // app_state: &Extension<Arc<AppState>>,
+    pool: Pool
 ) -> Result<Vec<serde_json::Value>, Box<dyn std::error::Error + Send>> {
     let n = result.len(); //map_or(0, |arr| arr.len());
     for i in 0..n {
@@ -317,7 +328,7 @@ async fn process_child_sql(
             }
         };
         println!("**TODO**{}", stmt);
-        let _s = match query_and_serializev2(&app_state.pool, &stmt).await {
+        let _s = match query_and_serializev2(&pool, &stmt).await {
             Ok(cresult) => {
                 result[i]["_D"] = serde_json::Value::Array(cresult);
                 // result.clone()
