@@ -147,7 +147,10 @@ pub async fn extract_path_params(
         result: vec![],
     };
     let pool: Pool = match app_state.env.global_set.get(&lookup_key) {
-        Some(_) => app_state.pool_ro.clone(),
+        Some(s) => {
+            tracing::info!("Using RO Database {}", s);
+            app_state.pool_ro.clone()
+        },
         None => app_state.pool.clone()
     };
     let _s = match query_and_serializev2(&pool, &stmt).await {
@@ -157,7 +160,7 @@ pub async fn extract_path_params(
         Err(err) => {
             q_response.status = "error".to_string();
             q_response.result = vec![serde_json::Value::String(err.to_string())];
-            tracing::error!("{:?}", q_response);
+            tracing::info!("{:?}", q_response);
         }
     };
     if q_response.status == "ok" {
@@ -258,7 +261,10 @@ pub async fn extract_path_params_noauth(
     };
 
     let pool: Pool = match app_state.env.global_set.get(&lookup_key) {
-        Some(_) => app_state.pool_ro.clone(),
+        Some(s) => {
+            tracing::info!("Using RO Database {}", s);
+            app_state.pool_ro.clone()
+        },
         None => app_state.pool.clone()
     };
     

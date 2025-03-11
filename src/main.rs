@@ -104,7 +104,7 @@ async fn start_main_server() {
     let mut pool_ro = pool.clone() ;
     let database_url_ro = config.database_url_ro.to_owned(); 
     if database_url_ro.is_empty() == false {
-        println!("DatabaseURL {}", database_url);
+        println!("ReadOnly DatabaseURL {}", database_url_ro);
         let pool_size_ro: usize = 12; //env::var("POSTGRES_POOL_SIZE").ok().and_then(|value_str| value_str.parse::<usize>().ok()).unwrap_or(12);
 
         let manager_ro = Manager::new(
@@ -130,9 +130,6 @@ async fn start_main_server() {
         };
         drop(client); // Release Connection
     }
-    // let allowed_origins = config.allowed_origins.iter()
-    // .map(|origin| origin.parse::<HeaderValue>().unwrap())
-    // .collect::<Vec<_>>();
 
     let allowed_origins = config
         .allowed_origins
@@ -141,13 +138,6 @@ async fn start_main_server() {
         .collect::<Vec<_>>();
 
     let cors = CorsLayer::new()
-        // .allow_origin(AllowOrigin::list([
-        //     "http://localhost:4200".parse::<HeaderValue>().unwrap(),
-        //     "http://localhost".parse::<HeaderValue>().unwrap(),
-        //     "https://admin.aggregator.club"
-        //         .parse::<HeaderValue>()
-        //         .unwrap(),
-        // ]))
         .allow_origin(AllowOrigin::list(allowed_origins))
         .allow_credentials(true) // Allow credentials
         .allow_methods([Method::GET, Method::POST])
