@@ -149,6 +149,7 @@ pub async fn extract_path_params(
     let pool: Pool = match app_state.env.global_set.get(&lookup_key) {
         Some(s) => {
             tracing::info!("Using RO Database {}", s);
+            println!("Using RO DATABASE ******* {}", s) ;
             app_state.pool_ro.clone()
         },
         None => app_state.pool.clone()
@@ -245,6 +246,9 @@ pub async fn extract_path_params_noauth(
     let lookup_key = format!("{}.{}", method.to_string().to_lowercase(), &route_key);
 
     let sql_stmt = app_state.env.global_map.get(&lookup_key);
+    // if sql_stmt.is_none() {
+    //     println("{:?}", lookup_key, app_state)
+    // }
     let content = sql_stmt.unwrap(); //.trim_matches('"').to_string();
     tracing::info!("sql [{:?}]", content);
     tracing::info!("params: {:?}", &all_params);
@@ -263,6 +267,7 @@ pub async fn extract_path_params_noauth(
     let pool: Pool = match app_state.env.global_set.get(&lookup_key) {
         Some(s) => {
             tracing::info!("Using RO Database {}", s);
+            println!("Using RO DATABASE ******* {}", s) ;
             app_state.pool_ro.clone()
         },
         None => app_state.pool.clone()
