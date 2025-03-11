@@ -55,6 +55,7 @@ async fn start_metrics_server() {
 
 pub struct AppState {
     pool: Pool,
+    pool_ro: Pool,
     env: Config,
     reqwest_client: Client
 }
@@ -99,9 +100,36 @@ async fn start_main_server() {
     };
     drop(client); // Release Connection
 
-    // let allowed_origins = config.allowed_origins.iter()
-    // .map(|origin| origin.parse::<HeaderValue>().unwrap())
-    // .collect::<Vec<_>>();
+
+    let mut pool_ro = pool.clone() ;
+    let database_url_ro = config.database_url_ro.to_owned(); 
+    if database_url_ro.is_empty() == false {
+        println!("ReadOnly DatabaseURL {}", database_url_ro);
+        let pool_size_ro: usize = 12; //env::var("POSTGRES_POOL_SIZE").ok().and_then(|value_str| value_str.parse::<usize>().ok()).unwrap_or(12);
+
+        let manager_ro = Manager::new(
+            database_url_ro
+                .parse()
+                .expect("Invalid database connection url"),
+            NoTls,
+        );
+        pool_ro = Pool::builder(manager_ro)
+            .max_size(pool_size_ro)
+            .build()
+            .expect("Failed to create pool for RO");
+
+        let client = match pool_ro.get().await {
+            Ok(conn) => {
+                println!("✅Connection to the database is successful!");
+                conn
+            }
+            Err(err) => {
+                println!("🔥 Failed to connect to the database: {:?}", err);
+                std::process::exit(1);
+            }
+        };
+        drop(client); // Release Connection
+    }
 
     let allowed_origins = config
         .allowed_origins
@@ -110,13 +138,6 @@ async fn start_main_server() {
         .collect::<Vec<_>>();
 
     let cors = CorsLayer::new()
-        // .allow_origin(AllowOrigin::list([
-        //     "http://localhost:4200".parse::<HeaderValue>().unwrap(),
-        //     "http://localhost".parse::<HeaderValue>().unwrap(),
-        //     "https://admin.aggregator.club"
-        //         .parse::<HeaderValue>()
-        //         .unwrap(),
-        // ]))
         .allow_origin(AllowOrigin::list(allowed_origins))
         .allow_credentials(true) // Allow credentials
         .allow_methods([Method::GET, Method::POST])
@@ -134,6 +155,7 @@ async fn start_main_server() {
 
     let app_state = Arc::new(AppState {
         pool: pool,
+        pool_ro: pool_ro,
         env: config.clone(),
         reqwest_client
     });
