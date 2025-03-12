@@ -34,7 +34,7 @@ use crate::{
 // use std::collections::HashMap;
 // use indexmap::IndexMap;
 // use axum_client_ip::{InsecureClientIp, SecureClientIp, SecureClientIpSource};
-use std::sync::Arc;
+use std::{collections::{HashMap, HashSet}, sync::Arc};
 use tower_http::compression::CompressionLayer;
 use tower_http::trace::{self, TraceLayer};
 use tracing::Level;
@@ -49,7 +49,18 @@ pub fn create_router_db(app_state: Arc<AppState>) -> Router {
 
     // app = app.route("/api/:lid/qr/:sid", get(generate_qr_code));
 
-    for (key, value) in app_state.env.global_map.iter() {
+    let global_map: HashMap<String, String> = app_state.env.global_map.iter()
+        .map(|(key, value)| {
+            let new_key = if key.starts_with('_') {
+                key.trim_start_matches('_').to_string() // Remove "_" prefix
+            } else {
+                key.clone() // Keep unchanged
+            };
+            (new_key, value.clone()) // Store in new map
+        })
+        .collect();
+
+    for (key, value) in global_map.iter() {
         println!("{} => {}", key, value);
         // if key.starts_with("login.") {
         //     let route_key = key.trim_start_matches("login.");
