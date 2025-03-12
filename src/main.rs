@@ -74,7 +74,7 @@ async fn start_main_server() {
 
     let database_url = config.database_url.to_owned(); //env::var("POSTGRES_URL").expect("POSTGRES_URL must be set.");
     println!("DatabaseURL {}", database_url);
-    let pool_size: usize = 12; //env::var("POSTGRES_POOL_SIZE").ok().and_then(|value_str| value_str.parse::<usize>().ok()).unwrap_or(12);
+    let pool_size: usize = 200; //env::var("POSTGRES_POOL_SIZE").ok().and_then(|value_str| value_str.parse::<usize>().ok()).unwrap_or(12);
 
     // TODO Exit if DB connection fails
     let manager = Manager::new(
@@ -105,7 +105,7 @@ async fn start_main_server() {
     let database_url_ro = config.database_url_ro.to_owned(); 
     if database_url_ro.is_empty() == false {
         println!("ReadOnly DatabaseURL {}", database_url_ro);
-        let pool_size_ro: usize = 12; //env::var("POSTGRES_POOL_SIZE").ok().and_then(|value_str| value_str.parse::<usize>().ok()).unwrap_or(12);
+        let pool_size_ro: usize = 200; //env::var("POSTGRES_POOL_SIZE").ok().and_then(|value_str| value_str.parse::<usize>().ok()).unwrap_or(12);
 
         let manager_ro = Manager::new(
             database_url_ro
