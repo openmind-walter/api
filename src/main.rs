@@ -168,30 +168,30 @@ async fn start_main_server() {
     let db_routes = create_router_db(app_state.clone());
 
     let app = Router::new()
-        .layer(
-            ServiceBuilder::new()
-            .layer(SetResponseHeaderLayer::overriding(
-                HeaderName::from_static("server"),
-                HeaderValue::from_static("secure-server"), // Generic value or empty
-            ))
-            .layer(SetResponseHeaderLayer::overriding(
-                HeaderName::from_static("x-content-type-options"),
-                HeaderValue::from_static("nosniff"),
-            ))
-            .layer(SetResponseHeaderLayer::overriding(
-                HeaderName::from_static("content-security-policy"),
-                HeaderValue::from_static("default-src 'self'; script-src 'self'; style-src 'self';"),
-            ))
-            .layer(SetResponseHeaderLayer::overriding(
-                HeaderName::from_static("strict-transport-security"),
-                HeaderValue::from_static("max-age=31536000; includeSubDomains; preload"),
-            ))
-            .layer(SetResponseHeaderLayer::overriding(
-                HeaderName::from_static("x-frame-options"),
-                HeaderValue::from_static("DENY"),
-            ))                
-            .layer(SetResponseHeaderLayer::overriding(HeaderName::from_static("Date"), HeaderValue::from_static("")))
-        )
+        // .layer(
+        //     ServiceBuilder::new()
+        //     .layer(SetResponseHeaderLayer::overriding(
+        //         HeaderName::from_static("server"),
+        //         HeaderValue::from_static("secure-server"), // Generic value or empty
+        //     ))
+        //     .layer(SetResponseHeaderLayer::overriding(
+        //         HeaderName::from_static("x-content-type-options"),
+        //         HeaderValue::from_static("nosniff"),
+        //     ))
+        //     .layer(SetResponseHeaderLayer::overriding(
+        //         HeaderName::from_static("content-security-policy"),
+        //         HeaderValue::from_static("default-src 'self'; script-src 'self'; style-src 'self';"),
+        //     ))
+        //     .layer(SetResponseHeaderLayer::overriding(
+        //         HeaderName::from_static("strict-transport-security"),
+        //         HeaderValue::from_static("max-age=31536000; includeSubDomains; preload"),
+        //     ))
+        //     .layer(SetResponseHeaderLayer::overriding(
+        //         HeaderName::from_static("x-frame-options"),
+        //         HeaderValue::from_static("DENY"),
+        //     ))                
+        //     // .layer(SetResponseHeaderLayer::overriding(HeaderName::from_static("Date"), HeaderValue::from_static("")))
+        // )
         // .route("/h", get(print_headers))
         .route("/restart", get(exit_handler))
         // .route("/metrics", get(metrics_handler))
