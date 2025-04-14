@@ -12,6 +12,8 @@ use http::{HeaderName, HeaderValue};
 
 use config::Config;
 use deadpool_postgres::{Manager, Pool};
+use tower::ServiceBuilder;
+use tower_http::set_header::SetResponseHeaderLayer;
 use std::future::ready;
 use std::process;
 use std::sync::Arc;
@@ -166,7 +168,31 @@ async fn start_main_server() {
     let db_routes = create_router_db(app_state.clone());
 
     let app = Router::new()
-        .route("/h", get(print_headers))
+        // .layer(
+        //     ServiceBuilder::new()
+        //     .layer(SetResponseHeaderLayer::overriding(
+        //         HeaderName::from_static("server"),
+        //         HeaderValue::from_static("secure-server"), // Generic value or empty
+        //     ))
+        //     .layer(SetResponseHeaderLayer::overriding(
+        //         HeaderName::from_static("x-content-type-options"),
+        //         HeaderValue::from_static("nosniff"),
+        //     ))
+        //     .layer(SetResponseHeaderLayer::overriding(
+        //         HeaderName::from_static("content-security-policy"),
+        //         HeaderValue::from_static("default-src 'self'; script-src 'self'; style-src 'self';"),
+        //     ))
+        //     .layer(SetResponseHeaderLayer::overriding(
+        //         HeaderName::from_static("strict-transport-security"),
+        //         HeaderValue::from_static("max-age=31536000; includeSubDomains; preload"),
+        //     ))
+        //     .layer(SetResponseHeaderLayer::overriding(
+        //         HeaderName::from_static("x-frame-options"),
+        //         HeaderValue::from_static("DENY"),
+        //     ))                
+        //     // .layer(SetResponseHeaderLayer::overriding(HeaderName::from_static("Date"), HeaderValue::from_static("")))
+        // )
+        // .route("/h", get(print_headers))
         .route("/restart", get(exit_handler))
         // .route("/metrics", get(metrics_handler))
         .merge(auth_routes)
